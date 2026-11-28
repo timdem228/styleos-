@@ -1,3 +1,8 @@
+>[!TIP]
+>1.1.8 is coming soon, just wait
+
+---
+
 <p align="center">
   <img src="https://github.com/user-attachments/assets/cc340c4d-2057-41fe-b63c-220832767396" alt="StyleOS Logo" width="600">
 </p>
