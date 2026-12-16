@@ -250,8 +250,10 @@ namespace StyleOS
 
         private static async Task Install(ReleaseInfo release)
         {
-            string tempZip = Path.Combine(Path.GetTempPath(), "styleos_update.zip");
-            string extractPath = Path.Combine(Path.GetTempPath(), "styleos_update_extracted");
+            // Random names, and the archive never touches the disk as a zip: it is unpacked straight
+            // from the bytes that were just verified, so nothing can swap the file in between.
+            string extractPath = Path.Combine(Path.GetTempPath(), "styleos_update_" + Guid.NewGuid().ToString("N"));
+            string cleanupRoot = extractPath;
 
             try
             {
@@ -289,13 +291,10 @@ namespace StyleOS
                     Console.ResetColor();
                 }
 
-                if (File.Exists(tempZip)) File.Delete(tempZip);
-                if (Directory.Exists(extractPath)) Directory.Delete(extractPath, true);
-
-                File.WriteAllBytes(tempZip, data);
                 Console.WriteLine($":: Downloaded {PathUtil.HumanSize(data.Length)}, extracting...");
 
-                ZipFile.ExtractToDirectory(tempZip, extractPath);
+                Directory.CreateDirectory(extractPath);
+                ZipFile.ExtractToDirectory(new MemoryStream(data), extractPath);
 
                 // A release zip often wraps everything in one folder - unwrap it so the
                 // files land next to the exe instead of in a nested directory.
@@ -306,7 +305,7 @@ namespace StyleOS
                 if (string.IsNullOrEmpty(currentExe)) { Io.Error("pacman", "cannot locate the running executable"); return; }
 
                 string currentDir = Path.GetDirectoryName(currentExe);
-                string updater = Path.Combine(Path.GetTempPath(), "styleos_updater.bat");
+                string updater = Path.Combine(Path.GetTempPath(), "styleos_updater_" + Guid.NewGuid().ToString("N") + ".bat");
 
                 string batch = $@"@echo off
 title {Kernel.DistroName} Updater
@@ -314,8 +313,7 @@ echo Applying update {release.Tag}, please wait...
 ping 127.0.0.1 -n 3 > nul
 xcopy /Y /E /I ""{extractPath}\*"" ""{currentDir}""
 echo Cleaning up...
-del ""{tempZip}"" 2> nul
-rmdir /S /Q ""{extractPath}"" 2> nul
+rmdir /S /Q ""{cleanupRoot}"" 2> nul
 echo Restarting {Kernel.DistroName}...
 start """" ""{currentExe}""
 del ""%~f0""

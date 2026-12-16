@@ -34,15 +34,7 @@ namespace StyleOS
         // placeholder can't verify anything until that's done, so every release is
         // reported as Unsigned until a real key is in place.
         private const string PublicKeyPem = @"-----BEGIN PUBLIC KEY-----
-MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAo8rCb8mQxwHvKGrDcG4E
-nkTlPuLWX3TKYTIwtxS0K53TuoxfkMmLEtpld727QvYBs8vM7dkcoTn2CWs0Tx6Z
-gY3abjkwgpxK+PHul8CyC4MXqGgVXX7pXQ/dReWMhkZOSj5uW/yWfpMi/fg0FdCd
-CVEn0rE1dIAOY/MBAwX9azJPkppDMQ5UIdjCrA+p/X0JCMMD3sOezjdsDevYLUAh
-MOLieO1Shb9JInBHqCb7A/JHMeJnQdnh+EOJ4IahXNc7ompXwHxLysnoFXs2d6Ci
-3crRBpdIvmQt1BZ2TlMVbG4nINtqyPKRMEESKltThYlbienUlxVTWw06rZzDHP0R
-iE0hm3G0GMYzF3kG8AIOVon/7lWeMdw5aOMZLaDgoK9vhKhdEWqmLpv2lFAZG1k3
-Kc9WDhbpANkgKm3VD+py+adh08WqNtPoAnBdZ7z+0FhjA79VefFCjUIfvXeEhEaF
-dwrQTlbunU21jb8a9f1+Rpgr6ogsrEpodVs3FFwoggetAgMBAAE=
+REPLACE_WITH_YOUR_OWN_PUBLIC_KEY_FROM_TOOLS_RELEASESIGNER
 -----END PUBLIC KEY-----";
 
         public static SignatureStatus Verify(byte[] archiveBytes, string archiveFileName, byte[] sumsBytes, byte[] signatureBytes)

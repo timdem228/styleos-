@@ -17,6 +17,18 @@ namespace StyleOS
         public string UpdateChannel { get; set; } = "stable";
         public bool CheckUpdatesOnBoot { get; set; } = true;
         public string Hostname { get; set; } = "";
+
+        // Boot and appearance (see the "settings" command)
+        public bool BootAnimation { get; set; } = true;
+        public bool QuietBoot { get; set; } = false;
+        /// <summary>"fast", "normal" or "slow" - scales every boot delay.</summary>
+        public string BootSpeed { get; set; } = "normal";
+        /// <summary>"image" (use the logo picture if there is one) or "ascii".</summary>
+        public string SplashStyle { get; set; } = "image";
+        public string ThemeName { get; set; } = "default";
+
+        /// <summary>Module registry address. Must be https:// (http only for localhost).</summary>
+        public string RegistryUrl { get; set; } = "https://styleapi.timd.site";
     }
 
     public static class ConfigManager

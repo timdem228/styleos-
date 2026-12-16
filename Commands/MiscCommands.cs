@@ -313,6 +313,7 @@ namespace StyleOS
                 Kernel.Config.PromptDirColor = ConsoleColor.Blue;
                 Kernel.Config.DefaultTextColor = ConsoleColor.White;
                 Kernel.Config.DefaultBgColor = ConsoleColor.Black;
+                Kernel.Config.ThemeName = "default";
                 ConfigManager.SaveConfig();
                 ConfigManager.ApplyTheme();
                 Console.WriteLine("Theme reset.");
@@ -336,6 +337,7 @@ namespace StyleOS
                 default: Io.Error("theme", $"unknown target '{operands[0]}'"); return;
             }
 
+            Kernel.Config.ThemeName = "custom";
             ConfigManager.SaveConfig();
             ConfigManager.ApplyTheme();
             Console.WriteLine("Theme updated.");

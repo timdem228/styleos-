@@ -163,8 +163,8 @@ namespace StyleOS
             // ---- packages and updates ---------------------------------------
             AddAsync("pacman", pkg, "pacman update [beta|stable] | -S | -R | -Q | -Ss | channel", "StyleOS package manager and updater", PackageManager.Pacman);
             AddAsync("apt,pkg,apt-get", pkg, "apt <install|remove|search|list>", "Compatibility wrapper around pacman", PackageManager.Apt);
-            AddAsync("module", pkg, "module install <path> | module list | module run <name> [args] | module remove <name>",
-                "Install and run StyleOS Python modules (run 'modules install modules' first)", HandleModuleCommand);
+            AddAsync("module", pkg, "module install <path|name[@ver]> | search | info | update | list | run | remove | push | reg | login | logout | whoami | selftest",
+                "Install, run and share StyleOS Python modules (run 'modules install modules' first)", HandleModuleCommand);
             Add("zip", pkg, "zip <archive.zip> <files...>", "Create a zip archive", ArchiveCommands.Zip);
             Add("unzip", pkg, "unzip <archive.zip> [-d dir]", "Extract a zip archive", ArchiveCommands.Unzip);
             Add("tar", pkg, "tar -czf <archive> <files> | tar -xzf <archive>", "Archive files", ArchiveCommands.Tar);
@@ -192,6 +192,8 @@ namespace StyleOS
             Add("expr", shell, "expr <expression>", "Evaluate an expression", MiscCommands.Expr);
             Add("true", shell, "true", "Do nothing, successfully", a => ShellEnv.ExitCode = 0);
             Add("false", shell, "false", "Do nothing, unsuccessfully", a => ShellEnv.ExitCode = 1);
+            Add("settings", shell, "settings [setting [value]] | list | reset [setting|all] | theme list|load <file>",
+                "Boot behaviour, theme and other options (run with no arguments for a menu)", SettingsCommands.Run);
             Add("theme,color", shell, "theme <prompt|dir|text|bg|reset> <color>", "Change the colour scheme", MiscCommands.Theme);
             Add("help", shell, "help [category]", "List available commands", Help);
             Add("man,info", shell, "man <command>", "Show the manual entry of a command", Man);
@@ -249,23 +251,39 @@ namespace StyleOS
             ModuleSystem.PrintLsmod();
         }
 
+        private const string ModuleUsage =
+            "usage: module install <path|name[@version]> | search <text> | info <name> | update [name] | list | run <name> [args] | remove <name>\n" +
+            "       module push [path] | reg | login | logout | whoami | selftest";
+
         private static async Task HandleModuleCommand(List<string> args)
         {
-            var operands = Io.Operands(args);
-            if (operands.Count == 0)
-            {
-                Io.Error("module", "usage: module install <path> | module list | module run <name> [args] | module remove <name>");
-                return;
-            }
+            if (args.Count == 0) { Io.Error("module", ModuleUsage); return; }
 
-            string action = operands[0].ToLower();
-            var rest = operands.Skip(1).ToList();
+            // Raw arguments on purpose: "module run hello --verbose" must hand --verbose to the
+            // module, and Io.Operands() would have thrown every dash-argument away.
+            string action = args[0].ToLowerInvariant();
+            var rest = args.Skip(1).ToList();
+            string first = rest.Count > 0 ? rest[0] : null;
 
             switch (action)
             {
                 case "install":
-                    if (rest.Count == 0) { Io.Error("module", "usage: module install <path to module folder>"); return; }
-                    await PythonModules.Install(rest[0]);
+                    if (first == null) { Io.Error("module", "usage: module install <path to a folder | name | name@version>"); return; }
+                    await PythonModules.Install(first);
+                    return;
+
+                case "search":
+                    await PythonModules.Search(string.Join(" ", rest));
+                    return;
+
+                case "info":
+                    if (first == null) { Io.Error("module", "usage: module info <name>"); return; }
+                    await PythonModules.Info(first);
+                    return;
+
+                case "update":
+                case "upgrade":
+                    await PythonModules.Update(first);
                     return;
 
                 case "list":
@@ -274,17 +292,43 @@ namespace StyleOS
 
                 case "remove":
                 case "uninstall":
-                    if (rest.Count == 0) { Io.Error("module", "usage: module remove <name>"); return; }
-                    PythonModules.Remove(rest[0]);
+                    if (first == null) { Io.Error("module", "usage: module remove <name>"); return; }
+                    PythonModules.Remove(first);
                     return;
 
                 case "run":
-                    if (rest.Count == 0) { Io.Error("module", "usage: module run <name> [args...]"); return; }
-                    await PythonModules.Run(rest[0], rest.Skip(1).ToList());
+                    if (first == null) { Io.Error("module", "usage: module run <name> [args...]"); return; }
+                    await PythonModules.Run(first, rest.Skip(1).ToList());
+                    return;
+
+                case "push":
+                case "publish":
+                    await PythonModules.Push(first);
+                    return;
+
+                case "reg":
+                case "register":
+                    await RegistryAccount.Register();
+                    return;
+
+                case "login":
+                    await RegistryAccount.Login();
+                    return;
+
+                case "logout":
+                    await RegistryAccount.Logout();
+                    return;
+
+                case "whoami":
+                    RegistryAccount.WhoAmI();
+                    return;
+
+                case "selftest":
+                    await PythonModules.SelfTest();
                     return;
 
                 default:
-                    Io.Error("module", $"unknown action '{action}' (install, list, remove, run)");
+                    Io.Error("module", $"unknown action '{action}'\n{ModuleUsage}");
                     return;
             }
         }

@@ -6,7 +6,7 @@ namespace StyleOS
 {
     public static class BugReportEditor
     {
-        private static readonly string[] Help = { "^S Send    ^X Cancel    Arrows Move" };
+        private static readonly string[] Help = { "^S Send    ^X Cancel    ^Z Undo    ^Y Redo    Arrows Move" };
 
         public static void Run()
         {
@@ -23,6 +23,9 @@ namespace StyleOS
 
                 if (key.Modifiers.HasFlag(ConsoleModifiers.Control) && key.Key == ConsoleKey.X) break;
                 if (key.Key == ConsoleKey.Escape) break;
+
+                if (key.Modifiers.HasFlag(ConsoleModifiers.Control) && key.Key == ConsoleKey.Z) { editor.Undo(); continue; }
+                if (key.Modifiers.HasFlag(ConsoleModifiers.Control) && key.Key == ConsoleKey.Y) { editor.Redo(); continue; }
 
                 if (key.Modifiers.HasFlag(ConsoleModifiers.Control) && key.Key == ConsoleKey.S)
                 {

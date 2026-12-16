@@ -107,20 +107,51 @@ namespace StyleOS
             }
         }
 
+        /// <summary>Scales every boot delay: boot-speed fast / normal / slow.</summary>
+        private static double Speed
+        {
+            get
+            {
+                switch (Kernel.Config.BootSpeed)
+                {
+                    case "fast": return 0.25;
+                    case "slow": return 2.0;
+                    default: return 1.0;
+                }
+            }
+        }
+
+        private static int Scaled(int milliseconds) => Math.Max(0, (int)(milliseconds * Speed));
+
         public static async Task BootSequence()
         {
+            // Debug mode (F6) always shows everything, whatever the settings say.
+            bool debug = Kernel.DebugMode;
+            bool animated = Kernel.Config.BootAnimation && !debug;
+            bool quiet = Kernel.Config.QuietBoot && !debug;
+
             Console.Clear();
             ConsoleHost.SetCursorVisible(true);
 
             SystemLogger.Log("BOOT", $"{Kernel.KernelString} starting");
-            await ModuleSystem.BootLoadAll();
-            await Task.Delay(Kernel.DebugMode ? 500 : 200);
+            await ModuleSystem.BootLoadAll(print: !quiet, speed: Speed);
+            if (!quiet) await Task.Delay(Scaled(debug ? 500 : 200));
+
+            if (!animated)
+            {
+                // No splash, no spinner: just get on with it.
+                if (!debug) Console.Clear();
+                SystemLogger.Log("BOOT", "Initializing network stack...");
+                await UpdateSystem.CheckOnBootAsync();
+                SystemLogger.Log("BOOT", $"Update check finished ({Kernel.Config.UpdateChannel} channel)");
+                Console.Clear();
+                ConsoleHost.SetCursorVisible(true);
+                return;
+            }
 
             Console.Clear();
             ConsoleHost.SetCursorVisible(false);
-
-            if (Kernel.DebugMode) SystemLogger.Log("BOOT", "Debug mode: skipping the splash screen");
-            else DrawCenteredLogo();
+            DrawCenteredLogo();
 
             bool booting = true;
             var spinner = Task.Run(() =>
@@ -129,13 +160,10 @@ namespace StyleOS
                 int i = 0;
                 while (booting)
                 {
-                    if (!Kernel.DebugMode)
-                    {
-                        ConsoleHost.SetCursor(0, ConsoleHost.Height - 1);
-                        Console.ForegroundColor = ConsoleColor.Cyan;
-                        Console.Write($"booting up {frames[i]} ");
-                        Console.ResetColor();
-                    }
+                    ConsoleHost.SetCursor(0, ConsoleHost.Height - 1);
+                    Console.ForegroundColor = ConsoleColor.Cyan;
+                    Console.Write($"booting up {frames[i]} ");
+                    Console.ResetColor();
                     i = (i + 1) % frames.Length;
                     Thread.Sleep(120);
                 }
@@ -145,7 +173,7 @@ namespace StyleOS
             await UpdateSystem.CheckOnBootAsync();
 
             SystemLogger.Log("BOOT", $"Update check finished ({Kernel.Config.UpdateChannel} channel)");
-            await Task.Delay(Kernel.DebugMode ? 700 : 900);
+            await Task.Delay(Scaled(900));
 
             booting = false;
             await spinner;
@@ -156,7 +184,7 @@ namespace StyleOS
 
         private static void DrawCenteredLogo()
         {
-            if (TryDrawImage()) return;
+            if (Kernel.Config.SplashStyle != "ascii" && TryDrawImage()) return;
 
             string[] logo =
             {

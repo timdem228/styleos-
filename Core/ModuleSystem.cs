@@ -37,41 +37,47 @@ namespace StyleOS
         /// <summary>Names in the order they were "loaded" this boot - what `modules`/`lsmod` shows.</summary>
         public static List<string> Loaded { get; } = new List<string>();
 
-        public static async Task BootLoadAll()
+        public static async Task BootLoadAll(bool print = true, double speed = 1.0)
         {
             Loaded.Clear();
             double elapsed = 0;
             var random = new Random();
 
-            Console.ForegroundColor = ConsoleColor.White;
-            Console.WriteLine($"[    0.000000] {Kernel.KernelString} (tim@timd.site) #1 SMP PREEMPT");
-            Console.ResetColor();
+            if (print)
+            {
+                Console.ForegroundColor = ConsoleColor.White;
+                Console.WriteLine($"[    0.000000] {Kernel.KernelString} (tim@timd.site) #1 SMP PREEMPT");
+                Console.ResetColor();
+            }
 
             foreach (var module in Registry)
             {
                 elapsed += random.NextDouble() * 0.035 + 0.004;
 
-                Console.ForegroundColor = ConsoleColor.White;
-                Console.Write("[");
-                Console.ForegroundColor = ConsoleColor.Cyan;
-                Console.Write($"{elapsed,10:0.000000}");
-                Console.ForegroundColor = ConsoleColor.White;
-                Console.Write("] ");
+                if (print)
+                {
+                    Console.ForegroundColor = ConsoleColor.White;
+                    Console.Write("[");
+                    Console.ForegroundColor = ConsoleColor.Cyan;
+                    Console.Write($"{elapsed,10:0.000000}");
+                    Console.ForegroundColor = ConsoleColor.White;
+                    Console.Write("] ");
 
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.Write(module.Name);
-                Console.ForegroundColor = Kernel.Config.DefaultTextColor;
-                Console.Write($": {module.Description}");
+                    Console.ForegroundColor = ConsoleColor.Yellow;
+                    Console.Write(module.Name);
+                    Console.ForegroundColor = Kernel.Config.DefaultTextColor;
+                    Console.Write($": {module.Description}");
 
-                await Task.Delay(Kernel.DebugMode ? 160 : 55);
+                    await Task.Delay((int)((Kernel.DebugMode ? 160 : 55) * speed));
 
-                Console.ForegroundColor = ConsoleColor.White;
-                Console.Write(" [");
-                Console.ForegroundColor = ConsoleColor.Green;
-                Console.Write(" OK ");
-                Console.ForegroundColor = ConsoleColor.White;
-                Console.WriteLine("]");
-                Console.ResetColor();
+                    Console.ForegroundColor = ConsoleColor.White;
+                    Console.Write(" [");
+                    Console.ForegroundColor = ConsoleColor.Green;
+                    Console.Write(" OK ");
+                    Console.ForegroundColor = ConsoleColor.White;
+                    Console.WriteLine("]");
+                    Console.ResetColor();
+                }
 
                 Loaded.Add(module.Name);
                 SystemLogger.Log("KERNEL", $"{module.Name}: module loaded ({module.Description})");
